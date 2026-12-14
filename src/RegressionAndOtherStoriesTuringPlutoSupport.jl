@@ -100,6 +100,10 @@ include("general/simulate.jl")
 include("general/logprob.jl")
 include("general/model_summary.jl")
 include("general/scale.jl")
+include("general/jitter.jl")
+include("general/zscore_transform.jl")
+include("general/errorbars.jl")
+include("general/nested_columns.jl")
 
 # Model comparison: lppd, PSIS and WAIC
 include("comparison/lppd.jl")
