@@ -24,7 +24,8 @@ module RegressionAndOtherStoriesTuringPlutoSupport
 
 using Reexport
 
-@reexport using CSV, DataFrames, Distributions
+@reexport using CSV, DataFrames, Distributions, CategoricalArrays
+@reexport using DelimitedFiles, Unicode, OrderedCollections, DataStructures, NamedTupleTools, Dates
 @reexport using StatsBase, Statistics, Random, LinearAlgebra
 @reexport using NamedArrays, KernelDensity, LaTeXStrings, Graphs
 @reexport using Turing
@@ -38,7 +39,6 @@ using SpecialFunctions: loggamma, logabsbinomial
 using MCMCDiagnosticTools: ess_rhat
 import ForwardDiff
 import ReverseDiff
-using CategoricalArrays: CategoricalArrays
 using DocStringExtensions: SIGNATURES
 
 """
