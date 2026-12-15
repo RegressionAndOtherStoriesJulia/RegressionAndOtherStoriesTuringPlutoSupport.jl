@@ -93,35 +93,28 @@ end
         @test distr(q) isa Normal
         @test size(posterior_df(q; draws = 10)) == (10, 1)
 
-        # m4.1 (chapter 4): book: mu 154.61 (sd 0.41), sigma 7.73 (sd 0.29)
-        howell = CSV.read(sr_datadir("Howell1.csv"), DataFrame)
-        h = howell[howell.age .>= 18, :height]
-        @model function m4_1(h)
-            mu ~ Normal(178, 20)
+        # Election and economy (ROS chapter 7), vote ~ a + b * growth with flat
+        # priors: the mode is the least-squares fit with sigma = sqrt(RSS / n), and
+        # the Laplace covariance is sigma² (X'X)⁻¹ for (a, b) and sigma² / 2n for sigma
+        hibbs = CSV.read(ros_datadir("ElectionsEconomy", "hibbs.csv"), DataFrame)
+        hx, hy = hibbs.growth, hibbs.vote; hn = length(hy)
+        X = [ones(hn) hx]; ab = X \ hy; s = sqrt(sum(abs2, hy - X * ab) / hn)
+        V = s^2 * inv(X' * X)
+        @model function hib(hx, hy)
+            a ~ Normal(0, 1000)
+            b ~ Normal(0, 1000)
             sigma ~ Uniform(0, 50)
-            for i in eachindex(h)
-                h[i] ~ Normal(mu, sigma)
+            for i in eachindex(hy)
+                hy[i] ~ Normal(a + b * hx[i], sigma)
             end
         end
-        q = turing_quap(m4_1(h); init = (mu = 170.0, sigma = 10.0))
-        @test q.names == ["mu", "sigma"]
-        @test q.mode ≈ [154.61, 7.73] atol = 0.01
-        @test sqrt.([q.vcov[1, 1], q.vcov[2, 2]]) ≈ [0.41, 0.29] atol = 0.01
+        q = turing_quap(hib(hx, hy); init = (a = mean(hy), b = 1.0, sigma = std(hy)))
+        @test q.converged
+        @test q.names == ["a", "b", "sigma"]
+        @test q.mode ≈ [ab; s] rtol = 1e-3
+        @test sqrt.([q.vcov[1, 1], q.vcov[2, 2], q.vcov[3, 3]]) ≈ sqrt.([V[1, 1], V[2, 2], s^2 / 2hn]) rtol = 1e-2
         @test distr(q) isa MvNormal
-        @test RegressionAndOtherStoriesTuringPlutoSupport.quap_summary(q).parameters == ["mu", "sigma"]
-        # m4.3 from this init: the optimizer stops at the bound sigma = 50
-        w = howell[howell.age .>= 18, :weight]; x̄ = mean(w)
-        @model function m4_3(h, w)
-            a ~ Normal(178, 20)
-            b ~ LogNormal(0, 1)
-            sigma ~ Uniform(0, 50)
-            for i in eachindex(h)
-                h[i] ~ Normal(a + b * (w[i] - x̄), sigma)
-            end
-        end
-        q3 = turing_quap(m4_3(h, w); init = (a = mean(h), b = 1.0, sigma = std(h)))
-        @test q3.converged
-        @test q3.mode ≈ [154.60, 0.90, 5.07] atol = 0.01
+        @test RegressionAndOtherStoriesTuringPlutoSupport.quap_summary(q).parameters == ["a", "b", "sigma"]
         @test occursin("Quadratic approximation", sprint(show, MIME"text/plain"(), q))
 
         # a vector parameter

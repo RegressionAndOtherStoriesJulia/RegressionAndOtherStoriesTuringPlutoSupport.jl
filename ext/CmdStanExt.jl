@@ -1,7 +1,7 @@
 # The CmdStan.jl part of RegressionAndOtherStoriesTuringPlutoSupport: loaded when a
 # notebook (or a session) runs `using CmdStan` next to the support package. The
 # methods for CmdStan.jl results (posterior_df, fit_summary, distr, loglik) are in
-# StatisticalRethinking.jl's own CmdStan extension.
+# RegressionAndOtherStories.jl's own CmdStan extension.
 
 module CmdStanExt
 
