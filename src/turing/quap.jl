@@ -57,7 +57,7 @@ negative Hessian of the log density there.
 to `maximum_a_posteriori`.
 
 Use `distr(q)` for the approximation as a distribution, `posterior_df(q; draws)`
-for draws from it (rethinking's `extract.samples`) and `quap_summary(q)` for
+for draws from it (rethinking's `extract.samples`) and `show(q)` for
 rethinking's `precis()`.
 
 ### Example
@@ -106,12 +106,8 @@ function posterior_df(q::TuringQuap; draws::Integer = 4000, rng = Random.default
     DataFrame(X, q.names)
 end
 
-"""
-    quap_summary(q::TuringQuap) -> DataFrame
-
-Mode, standard deviation and 89% interval of each parameter, as rethinking's
-`precis()` of a `quap()` result.
-"""
+# Mode, standard deviation and 89% interval of each parameter, as rethinking's
+# `precis()` of a `quap()` result: what `show` prints for a TuringQuap.
 function quap_summary(q::TuringQuap)
     sd = sqrt.(max.(0, [q.vcov[i, i] for i in eachindex(q.names)]))
     z = quantile(Normal(), 0.945)
@@ -122,36 +118,4 @@ end
 function Base.show(io::IO, ::MIME"text/plain", q::TuringQuap)
     println(io, "Quadratic approximation", q.converged ? "" : " (optimizer did not converge)")
     show(io, MIME"text/plain"(), quap_summary(q); summary = false, eltypes = false)
-end
-
-"""
-    pointwise_loglik(model, q::TuringQuap; draws = 4000, rng = Random.default_rng())
-        -> Matrix{Float64}
-
-The pointwise log likelihood, draws × observations, for `draws` draws from the
-quadratic approximation `q` (as `posterior_df(q; draws, rng)`), as rethinking's
-`WAIC` and `PSIS` of a `quap` fit. The result can be passed to `compare_models`,
-`psisloo` and `waic`.
-"""
-function pointwise_loglik(model::DynamicPPL.Model, q::TuringQuap; draws::Integer = 4000,
-        rng = Random.default_rng())
-    X = Matrix(posterior_df(q; draws, rng))
-    ns = turing_names(q.template)
-    # Turing finds the parameters of a chain through this mapping
-    info = (varname_to_symbol = Dict(zip(turing_varnames(q.template), ns)),)
-    pointwise_loglik(model, Chains(X, ns; info))
-end
-
-# Turing's names of the parameter elements: "b[1]", "S[1, 2]".
-turing_names(θ::NamedTuple) =
-    reduce(vcat, [v isa Real ? [Symbol(k)] :
-        [Symbol(string(k), "[", join(Tuple(i), ", "), "]") for i in vec(CartesianIndices(v))]
-        for (k, v) in pairs(θ)]; init = Symbol[])
-
-# The VarNames of the parameter elements, in the order of `turing_names`.
-function turing_varnames(θ::NamedTuple)
-    APPL = DynamicPPL.AbstractPPL
-    reduce(vcat, [v isa Real ? [APPL.VarName{k}()] :
-        [APPL.VarName{k}(APPL.Index(Tuple(i), NamedTuple())) for i in vec(CartesianIndices(v))]
-        for (k, v) in pairs(θ)]; init = APPL.VarName[])
 end

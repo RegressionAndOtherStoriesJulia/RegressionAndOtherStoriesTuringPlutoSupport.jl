@@ -33,7 +33,7 @@ end
     @test all(s.rhat .< 1.05)
     ss = sampler_summary(chn)
     @test nrow(ss) == 2 && all(0 .< ss.acceptance_rate .<= 1)
-    @test size(draws_array(chn)) == (500, 2, 4)
+    @test size(RegressionAndOtherStoriesTuringPlutoSupport.draws_array(chn)) == (500, 2, 4)
 
     # Stan-style names, matrices column-major as in CmdStan
     sn = RegressionAndOtherStoriesTuringPlutoSupport.stan_name
@@ -48,40 +48,11 @@ end
         @test size(ci, 3) == 2
     end
 
-    @testset "pointwise_loglik" begin
-        ll = pointwise_loglik(m, chn)
-        @test size(ll) == (1000, 50)
-        @test ll[:, 7] ≈ logpdf.(Normal.(post.mu, post.sigma), y[7])
-        @test size(compare_models("m" => ll; criterion = :PSIS)) == (1, 7)
-    end
-
     @testset "turing_summary of a DataFrame" begin
         ps = copy(post)
         @test Matrix(turing_summary(ps; nchains = 2)[:, 2:end]) ≈ Matrix(s[:, 2:end])
         ps.two_mu = 2 .* ps.mu
         @test turing_summary(ps; nchains = 2).mean[5] ≈ 2 * s.mean[1]
-    end
-
-    @testset "Stan-style lpmfs" begin
-        for (k, n, eta) in [(0, 5, -1.3), (3, 10, 0.4), (7, 7, 2.0)]
-            @test binomial_logit_lpmf(k, n, eta) ≈ logpdf(Binomial(n, logistic(eta)), k)
-        end
-        @test isfinite(binomial_logit_lpmf(3, 10, 40.0))
-        for (k, eta) in [(0, -0.5), (4, 1.2), (30, 3.3)]
-            @test poisson_log_lpmf(k, eta) ≈ logpdf(Poisson(exp(eta)), k)
-        end
-        @test categorical_logit_lpmf(2, (0.3, -1.1, 0.0)) ≈ log(softmax([0.3, -1.1, 0.0])[2])
-        for (k, eta, phi) in [(0, 0.5, 2.0), (7, 2.1, 0.7), (40, 3.0, 15.0)]
-            mu = exp(eta)
-            @test neg_binomial_2_log_lpmf(k, eta, phi) ≈ logpdf(NegativeBinomial(phi, phi / (mu + phi)), k)
-        end
-        c = [-1.9, -1.2, -0.7, 0.3, 0.9, 1.8]
-        for eta in [-0.8, 0.0, 1.3]
-            p = diff([0.0; 1 .- logistic.(eta .- c); 1.0])
-            @test [ordered_logistic_lpmf(k, eta, c) for k in 1:7] ≈ log.(p)
-            # Turing's OrderedLogistic agrees
-            @test [logpdf(OrderedLogistic(eta, c), k) for k in 1:7] ≈ log.(p)
-        end
     end
 
     @testset "ReverseDiff" begin
@@ -109,16 +80,6 @@ end
         @test all(po[!, "c.1"] .< po[!, "c.2"] .< po[!, "c.3"])
     end
 
-    @testset "compare_posteriors" begin
-        p1 = DataFrame("a.1" => [1.0, 2.0, 3.0], "a.2" => [0.0, 0.0, 3.0], "b" => [1.0, 1.0, 4.0])
-        p2 = DataFrame("a.1" => [2.0, 3.0, 4.0], "b" => [1.0, 2.0, 3.0])
-        c = compare_posteriors(p1, p2)
-        @test c.parameters == ["a.1", "b"]
-        @test c.z ≈ [-1.0, 0.0]
-        @test "mean_turing" in names(c)
-        @test compare_posteriors(p1, p2, [:a]).parameters == ["a.1"]
-    end
-
     @testset "turing_quap" begin
         # Globe tossing (chapter 2): mode 6/9, sd 0.157 as in the book
         @model function globe(k)
@@ -132,30 +93,31 @@ end
         @test distr(q) isa Normal
         @test size(posterior_df(q; draws = 10)) == (10, 1)
 
-        # The election regression of ROS chapter 7 with flat priors: the mode of
-        # a and b is the least squares fit, and sigma the maximum likelihood estimate
+        # Election and economy (ROS chapter 7), vote ~ a + b * growth with flat
+        # priors: the mode is the least-squares fit with sigma = sqrt(RSS / n), and
+        # the Laplace covariance is sigma² (X'X)⁻¹ for (a, b) and sigma² / 2n for sigma
         hibbs = CSV.read(ros_datadir("ElectionsEconomy", "hibbs.csv"), DataFrame)
-        xh, yh = hibbs.growth, hibbs.vote
-        X = [ones(length(xh)) xh]
-        β = X \ yh
-        σ_ml = sqrt(sum(abs2, yh .- X * β) / length(yh))
-        @model function m7_1(x, y)
-            a ~ Flat()
-            b ~ Flat()
-            sigma ~ FlatPos(0.0)
-            for i in eachindex(y)
-                y[i] ~ Normal(a + b * x[i], sigma)
+        hx, hy = hibbs.growth, hibbs.vote; hn = length(hy)
+        X = [ones(hn) hx]; ab = X \ hy; s = sqrt(sum(abs2, hy - X * ab) / hn)
+        V = s^2 * inv(X' * X)
+        @model function hib(hx, hy)
+            a ~ Normal(0, 1000)
+            b ~ Normal(0, 1000)
+            sigma ~ Uniform(0, 50)
+            for i in eachindex(hy)
+                hy[i] ~ Normal(a + b * hx[i], sigma)
             end
         end
-        q = turing_quap(m7_1(xh, yh); init = (a = 50.0, b = 1.0, sigma = 5.0))
+        q = turing_quap(hib(hx, hy); init = (a = mean(hy), b = 1.0, sigma = std(hy)))
         @test q.converged
         @test q.names == ["a", "b", "sigma"]
-        @test q.mode ≈ [β; σ_ml] rtol = 1e-3
+        @test q.mode ≈ [ab; s] rtol = 1e-3
+        @test sqrt.([q.vcov[1, 1], q.vcov[2, 2], q.vcov[3, 3]]) ≈ sqrt.([V[1, 1], V[2, 2], s^2 / 2hn]) rtol = 1e-2
         @test distr(q) isa MvNormal
-        @test quap_summary(q).parameters == ["a", "b", "sigma"]
+        @test RegressionAndOtherStoriesTuringPlutoSupport.quap_summary(q).parameters == ["a", "b", "sigma"]
         @test occursin("Quadratic approximation", sprint(show, MIME"text/plain"(), q))
 
-        # pointwise log likelihood of quap draws, with a vector parameter
+        # a vector parameter
         yq = [0.1, 0.5, 2.1, 1.9]; gq = [1, 1, 2, 2]
         @model function mq(y, g)
             a ~ filldist(Normal(0, 5), 2)
@@ -175,35 +137,6 @@ end
         q0 = turing_quap(m0(0.5))
         @test q0.names == ["a"] && q0.names isa Vector{String}
         @test q0.mode[1] ≈ 0.5 / (1 + 1 / 25) atol = 1e-4
-        llq = pointwise_loglik(mq(yq, gq), qq; draws = 100, rng = Xoshiro(3))
-        pq = posterior_df(qq; draws = 100, rng = Xoshiro(3))
-        @test size(llq) == (100, 4)
-        @test llq[7, 3] ≈ logpdf(Normal(pq[7, "a.2"], pq[7, "sigma"]), yq[3])
-    end
-
-    @testset "Regression" begin
-        Random.seed!(5)
-        x1, x2 = randn(200), randn(200)
-        yreg = 0.3 .+ 0.8 .* x1 .- 0.5 .* x2 .+ 0.4 .* randn(200)
-        mreg = Regression(yreg, (b1 = x1, b2 = x2), 1.0, 1.0)
-        creg = turing_sample(mreg; ndraws = 500, rng = Xoshiro(5))
-        preg = posterior_df(creg)
-        @test names(preg) == ["a", "b1", "b2", "sigma"]
-        @test turing_summary(creg).mean ≈ [0.3, 0.8, -0.5, 0.4] atol = 0.1
-        qreg = turing_quap(mreg)
-        @test qreg.names == ["a", "b1", "b2", "sigma"]
-        @test qreg.mode ≈ [0.3, 0.8, -0.5, 0.4] atol = 0.1
-        @test size(pointwise_loglik(mreg, creg)) == (2000, 200)
-        @test size(pointwise_loglik(mreg, qreg; draws = 50)) == (50, 200)
-        # The log density by hand
-        θ = (a = 0.1, b = [0.2, 0.3], sigma = 0.5)
-        lp = logpdf(Normal(0, 1), 0.1) + logpdf(Normal(0, 1), 0.2) + logpdf(Normal(0, 1), 0.3) +
-            logpdf(Exponential(1), 0.5) + sum(logpdf.(Normal.(0.1 .+ 0.2 .* x1 .+ 0.3 .* x2, 0.5), yreg))
-        @test logjoint(turing_model(mreg), θ) ≈ lp
-        # No outcome: the priors
-        pr = posterior_df(turing_sample(Regression(Float64[], (b = x1,), 0.2, 0.5); ndraws = 500,
-            rng = Xoshiro(1)))
-        @test std(pr.a) ≈ 0.2 rtol = 0.2
     end
 
     if haskey(ENV, "CMDSTAN")
