@@ -1,6 +1,6 @@
 name = "RegressionAndOtherStoriesTuringPlutoSupport"
 uuid = "ce1910e4-f8d3-4dd1-bc7b-261d9a2270a6"
-version = "0.2.0"
+version = "0.1.0"
 authors = ["Rob J Goedman <goedman@icloud.com>"]
 
 [deps]
@@ -25,9 +25,6 @@ CmdStan = "593b3428-ca2f-500c-ae53-031589ec8ddd"
 
 [extensions]
 CmdStanExt = "CmdStan"
-
-[sources]
-RegressionAndOtherStories = {path = "../RegressionAndOtherStories"}
 
 [compat]
 Bijectors = "0.15, 0.16"

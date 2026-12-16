@@ -2,8 +2,6 @@
 
 [![CI](https://github.com/RegressionAndOtherStoriesJulia/RegressionAndOtherStoriesTuringPlutoSupport.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/RegressionAndOtherStoriesJulia/RegressionAndOtherStoriesTuringPlutoSupport.jl/actions/workflows/CI.yml)
 
-> **Status:** version 0.2.0, not yet registered. It builds on RegressionAndOtherStories.jl v2, which will be registered first.
-
 The package the RegressionAndOtherStoriesTuringPluto.jl notebooks load. They work through
 *Regression and Other Stories* (ROS) with Pluto, using
 [Turing.jl](https://github.com/TuringLang/Turing.jl) for the models. The models are
@@ -17,12 +15,9 @@ The datasets and the general functions come from RegressionAndOtherStories.jl; t
 
 ## Installation
 
-Until it is registered, the RegressionAndOtherStoriesTuringPluto notebooks use a clone in `~/.julia/dev`
-next to that project, which finds it there through `[sources]`:
-
-```
-$ cd ~/.julia/dev
-$ git clone https://github.com/RegressionAndOtherStoriesJulia/RegressionAndOtherStoriesTuringPlutoSupport.jl.git RegressionAndOtherStoriesTuringPlutoSupport
+```julia
+julia> using Pkg
+julia> Pkg.add("RegressionAndOtherStoriesTuringPlutoSupport")
 ```
 
 This package needs Julia 1.11 or later. Running the Stan version of a model also needs
@@ -114,6 +109,15 @@ using CausalInference
 dag_6_1 = DAG("dag{ U [unobserved]; X -> Y; X <- U <- A -> C -> Y; U -> B <- C }")
 adjustment_sets(dag_6_1, :X, :Y)      # [[:A], [:C]]
 ```
+
+## Versions
+
+### Version 0.1.0
+
+1. First registered version. The package the RegressionAndOtherStoriesTuringPluto notebooks load: the Turing.jl code
+   for the translated models, `compare_with_stan` (with CmdStan.jl loaded) and the
+   re-exported RegressionAndOtherStories.jl v2, which holds the datasets and the
+   general functions.
 
 ## Issues, comments and questions
 
