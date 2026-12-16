@@ -135,22 +135,3 @@ function turing_elapsed(chn::Chains)
 end
 turing_elapsed(post::DataFrame) = metadata(post, "turing_elapsed", missing)
 
-"""
-    pointwise_loglik(model, chn::Chains) -> Matrix{Float64}
-
-The pointwise log likelihood, draws × observations, for PSIS and WAIC, as the
-`log_lik` vector of a Stan program's `generated quantities` block. Draws are in
-the order of `posterior_df(chn)` (chains stacked), observations in the order the
-model observes them.
-
-One column per `~` statement on data: write the likelihood as a loop,
-`for i in eachindex(y); y[i] ~ Normal(mu[i], sigma); end`, so that every
-observation gets its own column. A single `y ~ MvNormal(...)` gives one column.
-
-The result can be passed to `compare_models`, `psisloo` and `waic`.
-"""
-function pointwise_loglik(model::DynamicPPL.Model, chn::Chains)
-    ll = pointwise_loglikelihoods(model, chn[names(chn, :parameters)])
-    vs = names(ll)
-    reduce(vcat, [Matrix{Float64}(ll[vs].value.data[:, :, c]) for c in 1:size(ll, 3)])
-end
