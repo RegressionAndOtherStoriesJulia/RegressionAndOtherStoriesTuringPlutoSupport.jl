@@ -1,114 +1,35 @@
 # RegressionAndOtherStoriesTuringPlutoSupport.jl
 
 [![CI](https://github.com/RegressionAndOtherStoriesJulia/RegressionAndOtherStoriesTuringPlutoSupport.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/RegressionAndOtherStoriesJulia/RegressionAndOtherStoriesTuringPlutoSupport.jl/actions/workflows/CI.yml)
+[![Docs](https://img.shields.io/badge/docs-dev-blue.svg)](https://regressionandotherstoriesjulia.github.io/RegressionAndOtherStoriesTuringPlutoSupport.jl/dev/)
+[![Coverage](https://codecov.io/gh/RegressionAndOtherStoriesJulia/RegressionAndOtherStoriesTuringPlutoSupport.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/RegressionAndOtherStoriesJulia/RegressionAndOtherStoriesTuringPlutoSupport.jl)
 
-The package the RegressionAndOtherStoriesTuringPluto.jl notebooks load. They work through
-*Regression and Other Stories* (ROS) with Pluto, using
-[Turing.jl](https://github.com/TuringLang/Turing.jl) for the models. The models are
-translations of the Stan models in
-[RegressionAndOtherStoriesCmdStanPluto.jl](https://github.com/RegressionAndOtherStoriesJulia/RegressionAndOtherStoriesCmdStanPluto.jl);
-Stan (through [CmdStan.jl](https://github.com/StanJulia/CmdStan.jl) v7) remains available to
-check a translation against the original: CmdStan.jl is a weak dependency, loaded only
-when a notebook compares with Stan (`using CmdStan`).
+The support package of the [RegressionAndOtherStoriesTuringPluto.jl](https://github.com/RegressionAndOtherStoriesJulia/RegressionAndOtherStoriesTuringPluto.jl) notebooks, which work through *Regression and Other Stories* (ROS) with [Turing.jl](https://github.com/TuringLang/Turing.jl) and [Pluto](https://plutojl.org). Their models are translations of the Stan models in [RegressionAndOtherStoriesCmdStanPluto.jl](https://github.com/RegressionAndOtherStoriesJulia/RegressionAndOtherStoriesCmdStanPluto.jl). It re-exports [RegressionAndOtherStories.jl](https://github.com/RegressionAndOtherStoriesJulia/RegressionAndOtherStories.jl) v2, the shared base of the three notebook projects (the datasets via `ros_datadir` and `arm_datadir`, summaries, model comparison and the plotting extension), and adds only the Turing.jl code.
 
-The datasets and the general functions come from RegressionAndOtherStories.jl; this package adds only the Turing.jl code.
+## Usage
 
-## Installation
+To work through the book, you don't install this package yourself: use the [RegressionAndOtherStoriesTuringPluto.jl](https://github.com/RegressionAndOtherStoriesJulia/RegressionAndOtherStoriesTuringPluto.jl) notebooks. Their project depends on this package, so installing the notebook project (`Pkg.instantiate()`) installs it, together with RegressionAndOtherStories.jl, and each notebook loads it with one `using` line. [Running the notebooks](https://regressionandotherstoriesjulia.github.io/RegressionAndOtherStories.jl/dev/#Running-the-notebooks) shows the steps.
+
+The [RegressionAndOtherStories.jl documentation](https://regressionandotherstoriesjulia.github.io/RegressionAndOtherStories.jl/dev/) describes the three notebook projects and how the packages fit together.
+
+## Installation (for updates or maintenance)
+
+Add the package yourself only to work on it, or to use its functions outside the notebooks:
 
 ```julia
 julia> using Pkg
 julia> Pkg.add("RegressionAndOtherStoriesTuringPlutoSupport")
 ```
 
-This package needs Julia 1.11 or later. Running the Stan version of a model also needs
-CmdStan.jl in the environment (`using CmdStan`) and a CmdStan installation (≥ 2.40); see the
-CmdStan.jl README. The Turing.jl models need neither.
+Julia 1.11 or later. The Turing.jl models need nothing else. Only `compare_with_stan`, which runs the Stan version of a model to check a translation, needs CmdStan.jl (`using CmdStan`, a weak dependency that activates this package's CmdStan extension) and a CmdStan installation (≥ 2.40).
 
-## Contents
+## Documentation
 
-`using RegressionAndOtherStoriesTuringPlutoSupport` loads:
+The [documentation](https://regressionandotherstoriesjulia.github.io/RegressionAndOtherStoriesTuringPlutoSupport.jl/dev/) has:
 
-* [RegressionAndOtherStories.jl](https://github.com/RegressionAndOtherStoriesJulia/RegressionAndOtherStories.jl)
-  v2: the datasets (`ros_datadir`, `arm_datadir`), `jitter` and the general functions:
-  `model_summary`, `summary_value`, `link`, `lppd`, `psisloo`, `waic`, `pk_qualify`,
-  `compare_posteriors`, `getellipsepoints`,
-  `notebook_layout`, `default_figure_resolution`, the Stan-style log mass functions
-  (`binomial_logit_lpmf`, `poisson_log_lpmf`, `categorical_logit_lpmf`,
-  `neg_binomial_2_log_lpmf`, `ordered_logistic_lpmf`), `logistic`, `log1pexp`, …, and,
-  through package extensions, the plotting functions (with Makie) and the methods for
-  CmdStan.jl results (with CmdStan).
-* Turing.jl and MCMCChains' `Chains`, re-exported, and the packages the notebooks used through earlier versions (CategoricalArrays, Dates, DataStructures, NamedTupleTools, OrderedCollections, DelimitedFiles, Unicode).
-* The Turing.jl code of this package:
-
-  | Function | Does | Stan counterpart |
-  |---|---|---|
-  | `turing_sample(model; sampler, ndraws, nchains, rng, init)` | NUTS on a Turing `@model`, several chains | `stan(m, Sample(); data, init)` |
-  | `turing_quap(model; init)` | quadratic approximation: posterior mode and covariance; `distr(q)`, `posterior_df(q; draws)` | `stan_glm(..., algorithm = "optimizing")`, CmdStan's `laplace` |
-  | `posterior_df(chn)` | draws as a DataFrame with Stan-style column names (`mu`, `b.1`, `S.1.2`) | `posterior_df(fit)` |
-  | `turing_summary(chn)`, `turing_summary(post)` | mean, sd, bulk ESS and R̂ per parameter element, of a chain or a table of draws | `fit_summary(fit)` |
-  | `sampler_summary(chn)` | acceptance rate, tree depth, divergences | CmdStan's diagnostics |
-  | `compare_with_stan(name, prog, data, post; method, params, kwargs...)` | (needs `using CmdStan`) compiles and runs the Stan program, compares with `post`; also returns the elapsed times (`turing_s`, `stan_s`, `stan_chains_s`, `stan_compile_s`) | |
-  | `turing_elapsed(chn)`, `turing_elapsed(post)` | elapsed time of a Turing run | |
-  | `ordered` | Bijectors' ordered-vector constraint | Stan's `ordered[n]` |
-
-  Without CmdStan.jl, calling `compare_with_stan` gives a `MethodError` that says to load it.
-
-## Usage
-
-A model is a Turing.jl `@model` function of the data. Constraints come from the
-support of the priors: `sigma ~ Exponential(5)` keeps `sigma` positive. The election
-regression of ROS chapter 7:
-
-```julia
-using CairoMakie
-using RegressionAndOtherStoriesTuringPlutoSupport     # also loads Turing.jl
-
-hibbs = CSV.read(ros_datadir("ElectionsEconomy", "hibbs.csv"), DataFrame)
-
-@model function m7_1(growth, vote)
-    a ~ Normal(50, 10)
-    b ~ Normal(5, 5)
-    sigma ~ Exponential(5)
-    for i in eachindex(vote)
-        vote[i] ~ Normal(a + b * growth[i], sigma)
-    end
-end
-
-chn = turing_sample(m7_1(hibbs.growth, hibbs.vote))
-turing_summary(chn)
-
-post = posterior_df(chn)
-hpdi(post.b)
-trankplot(post, "b")
-```
-
-The same model with Stan, to check the translation:
-
-```julia
-using CmdStan     # loads the CmdStanExt extension
-
-m7_1s = StanModel("m7_1", "
-data { int N; vector[N] growth; vector[N] vote; }
-parameters { real a; real b; real<lower=0> sigma; }
-model {
-    a ~ normal(50, 10);
-    b ~ normal(5, 5);
-    sigma ~ exponential(0.2);
-    vote ~ normal(a + b * growth, sigma);
-}")
-
-fit = stan(m7_1s, Sample(); data = (N = nrow(hibbs), growth = hibbs.growth, vote = hibbs.vote))
-compare_posteriors(post, posterior_df(fit))
-```
-
-A DAG:
-
-```julia
-using CausalInference
-
-dag_6_1 = DAG("dag{ U [unobserved]; X -> Y; X <- U <- A -> C -> Y; U -> B <- C }")
-adjustment_sets(dag_6_1, :X, :Y)      # [[:A], [:C]]
-```
+* [Contents](https://regressionandotherstoriesjulia.github.io/RegressionAndOtherStoriesTuringPlutoSupport.jl/dev/contents/): the Turing.jl functions and their Stan counterparts;
+* [Example](https://regressionandotherstoriesjulia.github.io/RegressionAndOtherStoriesTuringPlutoSupport.jl/dev/example/): the election regression of ROS chapter 7 with Turing.jl, and the same model with Stan;
+* [Functions](https://regressionandotherstoriesjulia.github.io/RegressionAndOtherStoriesTuringPlutoSupport.jl/dev/functions/): the reference of the package's functions.
 
 ## Versions
 
@@ -119,8 +40,10 @@ adjustment_sets(dag_6_1, :X, :Y)      # [[:A], [:C]]
    re-exported RegressionAndOtherStories.jl v2, which holds the datasets and the
    general functions.
 
-## Issues, comments and questions
+## License
 
-Please file issues, comments and questions
-[here](https://github.com/RegressionAndOtherStoriesJulia/RegressionAndOtherStoriesTuringPlutoSupport.jl/issues).
-Pull requests are also welcome.
+The code in this package is released under the [MIT License](LICENSE.md). The datasets come with RegressionAndOtherStories.jl and remain under the terms of their original sources.
+
+## Questions and issues
+
+Please open an [issue](https://github.com/RegressionAndOtherStoriesJulia/RegressionAndOtherStoriesTuringPlutoSupport.jl/issues) for problems or questions. Pull requests are welcome.

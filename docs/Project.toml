@@ -1,0 +1,11 @@
+[deps]
+CmdStan = "593b3428-ca2f-500c-ae53-031589ec8ddd"
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+RegressionAndOtherStoriesTuringPlutoSupport = "ce1910e4-f8d3-4dd1-bc7b-261d9a2270a6"
+
+[sources]
+RegressionAndOtherStoriesTuringPlutoSupport = {path = ".."}
+
+[compat]
+CmdStan = "7"
+Documenter = "1"
