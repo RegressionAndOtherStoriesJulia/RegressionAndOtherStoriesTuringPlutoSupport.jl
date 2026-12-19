@@ -1,6 +1,6 @@
 name = "RegressionAndOtherStoriesTuringPlutoSupport"
 uuid = "ce1910e4-f8d3-4dd1-bc7b-261d9a2270a6"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Rob J Goedman <goedman@icloud.com>"]
 
 [deps]
