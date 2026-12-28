@@ -1,6 +1,6 @@
 name = "RegressionAndOtherStoriesTuringPlutoSupport"
 uuid = "ce1910e4-f8d3-4dd1-bc7b-261d9a2270a6"
-version = "0.1.1"
+version = "0.2.0"
 authors = ["Rob J Goedman <goedman@icloud.com>"]
 
 [deps]
@@ -40,7 +40,7 @@ MCMCDiagnosticTools = "0.3"
 NamedTupleTools = "0.14"
 OrderedCollections = "1.4.1"
 Reexport = "1.2.2"
-RegressionAndOtherStories = "2"
+RegressionAndOtherStories = "3"
 ReverseDiff = "1.18.11"
 Test = "1"
 Turing = "0.49"
